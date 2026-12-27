@@ -1,0 +1,10 @@
+*
+!backend
+!docker
+**/__pycache__
+**/.ruff_cache
+backend/staticfiles
+backend/static/css/tailwind.css
+backend/.django_tailwind_cli
+backend/media
+backend/db.sqlite3*

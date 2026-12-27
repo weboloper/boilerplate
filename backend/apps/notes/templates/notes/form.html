@@ -1,0 +1,20 @@
+{% extends "base_app.html" %}
+{% block title %}{% if form.instance.pk %}Notu düzenle{% else %}Yeni not{% endif %} | {{ SITE_NAME }}{% endblock %}
+{% block content %}
+  <h1>{% if form.instance.pk %}Notu düzenle{% else %}Yeni not{% endif %}</h1>
+  <form method="post" class="card mt-6 space-y-4">
+    {% csrf_token %}
+    {% include "partials/form_fields.html" %}
+    <div class="flex gap-2">
+      <button class="btn btn-primary">Kaydet</button>
+      <a class="btn" href="{% url 'notes:list' %}">Vazgeç</a>
+    </div>
+  </form>
+  {% if form.instance.pk %}
+    <form method="post" action="{% url 'notes:delete' form.instance.pk %}" class="mt-4"
+          x-data @submit="confirm('Bu not silinsin mi?') || $event.preventDefault()">
+      {% csrf_token %}
+      <button class="btn btn-danger">Notu sil</button>
+    </form>
+  {% endif %}
+{% endblock %}

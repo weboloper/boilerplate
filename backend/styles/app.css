@@ -1,0 +1,74 @@
+/* Sitenin görünümü buradan yönetilir. Çıktısı static/css/tailwind.css dosyasıdır, onu elle değiştirme. */
+@import "tailwindcss";
+@source not "../static";
+
+@theme {
+  /* Marka rengi. Yeni projede yalnızca bu üç satırı değiştirmen yeterli. */
+  --color-brand-50: var(--color-indigo-50);
+  --color-brand-600: var(--color-indigo-600);
+  --color-brand-700: var(--color-indigo-700);
+}
+
+@layer base {
+  h1 {
+    @apply text-2xl font-semibold text-slate-900;
+  }
+
+  /* Django formları sınıf yazmadan da düzgün görünsün */
+  label {
+    @apply mb-1 block text-sm font-medium text-slate-700;
+  }
+  input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"]),
+  select,
+  textarea {
+    @apply block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-slate-900;
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    @apply size-4 accent-brand-600;
+  }
+  [aria-invalid="true"] {
+    @apply border-red-600!;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-600;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex cursor-pointer items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50;
+  }
+  .btn-primary {
+    @apply border-brand-600 bg-brand-600 text-white hover:bg-brand-700;
+  }
+  .btn-danger {
+    @apply border-red-600 text-red-700 hover:bg-red-50;
+  }
+  .card {
+    @apply rounded-lg border border-slate-200 bg-white p-6;
+  }
+  .link {
+    @apply font-medium text-brand-600 hover:underline;
+  }
+  .nav-link {
+    @apply block w-full cursor-pointer rounded-md px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-100;
+  }
+  .nav-link[aria-current="page"] {
+    @apply bg-brand-50 text-brand-700;
+  }
+  .errorlist {
+    @apply mt-1 text-sm text-red-700;
+  }
+  .help-text {
+    @apply mt-1 text-sm text-slate-500;
+  }
+  .help-text ul {
+    @apply list-disc pl-5;
+  }
+}
+
+/* Alpine yüklenene kadar gizli kalacak öğeler */
+[x-cloak] {
+  display: none !important;
+}

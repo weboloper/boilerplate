@@ -1,0 +1,7 @@
+{% extends "base_auth.html" %}
+{% block title %}Çok fazla deneme | {{ SITE_NAME }}{% endblock %}
+{% block content %}
+  <h1>Çok fazla deneme</h1>
+  <p>Şifre art arda yanlış girildi. 15 dakika sonra yeniden dene.</p>
+  <p><a class="link" href="{% url 'password_reset' %}">Şifremi unuttum</a></p>
+{% endblock %}

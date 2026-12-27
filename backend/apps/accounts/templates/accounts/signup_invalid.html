@@ -1,0 +1,7 @@
+{% extends "base_auth.html" %}
+{% block title %}Link geçersiz | {{ SITE_NAME }}{% endblock %}
+{% block content %}
+  <h1>Link geçersiz</h1>
+  <p>Linkin süresi dolmuş ya da hesap zaten açılmış.</p>
+  <p><a class="link" href="{% url 'login' %}">Giriş yap</a> veya <a class="link" href="{% url 'signup' %}">yeni link iste</a></p>
+{% endblock %}

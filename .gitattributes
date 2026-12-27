@@ -1,0 +1,2 @@
+# Linux container Windows satır sonlarıyla çalışmaz
+*.sh text eol=lf

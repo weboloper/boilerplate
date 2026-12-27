@@ -1,0 +1,15 @@
+{% extends "base_app.html" %}
+{% block title %}Hesabım | {{ SITE_NAME }}{% endblock %}
+{% block content %}
+  <h1>Hesabım</h1>
+  <form method="post" class="card mt-6 max-w-md space-y-4">
+    {% csrf_token %}
+    <div>
+      <p class="text-sm font-medium text-slate-700">E-posta</p>
+      <p class="mt-1 break-words text-slate-900">{{ user.email }}</p>
+    </div>
+    {% include "partials/form_fields.html" %}
+    <button class="btn btn-primary">Kaydet</button>
+  </form>
+  <p class="mt-4"><a class="link" href="{% url 'password_change' %}">Şifre değiştir</a></p>
+{% endblock %}

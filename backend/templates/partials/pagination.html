@@ -1,0 +1,10 @@
+{# page_obj ister. Arama gibi diğer adres bilgileri korunur. #}
+{% if page_obj.paginator.num_pages > 1 %}
+  <nav aria-label="Sayfalar" class="mt-4 flex items-center justify-between text-sm">
+    <span>Sayfa {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+    <span class="flex gap-2">
+      {% if page_obj.has_previous %}<a class="btn" href="{% querystring page=page_obj.previous_page_number %}">Önceki</a>{% endif %}
+      {% if page_obj.has_next %}<a class="btn" href="{% querystring page=page_obj.next_page_number %}">Sonraki</a>{% endif %}
+    </span>
+  </nav>
+{% endif %}

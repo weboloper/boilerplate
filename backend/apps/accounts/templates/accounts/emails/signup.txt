@@ -1,0 +1,9 @@
+{% autoescape off %}Merhaba,
+
+{{ site_name }} kaydını tamamlamak için bu linki aç ve şifreni belirle:
+
+{{ url }}
+
+Link 1 gün geçerlidir.
+Bu isteği sen yapmadıysan bu e-postayı yok sayabilirsin, hesap açılmaz.
+{% endautoescape %}

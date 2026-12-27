@@ -1,0 +1,34 @@
+{% extends "base_app.html" %}
+{% block title %}Notlar | {{ SITE_NAME }}{% endblock %}
+{% block content %}
+  <div class="flex items-center justify-between gap-4">
+    <h1>Notlar</h1>
+    <a class="btn btn-primary" href="{% url 'notes:create' %}">Yeni not</a>
+  </div>
+
+  {# HTMX sayfanın tamamını ister, dönen yanıttan yalnızca #note-list bölümünü değiştirir #}
+  <form class="mt-6" role="search"
+        hx-get="{% url 'notes:list' %}" hx-trigger="submit, input changed delay:300ms from:#search"
+        hx-target="#note-list" hx-select="#note-list" hx-swap="outerHTML" hx-push-url="true" hx-sync="this:replace">
+    <input id="search" type="search" name="q" value="{{ query }}" placeholder="Başlıkta ara" aria-label="Başlıkta ara">
+  </form>
+
+  <div id="note-list" class="mt-4"
+       hx-boost="true" hx-target="#note-list" hx-select="#note-list" hx-swap="outerHTML">
+    {% if page_obj.object_list %}
+      <ul class="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white" hx-boost="false">
+        {% for note in page_obj %}
+          <li>
+            <a class="flex items-center justify-between gap-4 px-4 py-3 hover:bg-slate-50" href="{% url 'notes:edit' note.pk %}">
+              <span class="truncate font-medium text-slate-900">{{ note.title }}</span>
+              <time class="shrink-0 text-sm text-slate-500" datetime="{{ note.created_at|date:'c' }}">{{ note.created_at|date:"j F Y" }}</time>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+      {% include "partials/pagination.html" %}
+    {% else %}
+      <p class="card text-center">{% if query %}Aramana uyan not yok.{% else %}Henüz not yok.{% endif %}</p>
+    {% endif %}
+  </div>
+{% endblock %}

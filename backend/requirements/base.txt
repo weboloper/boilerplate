@@ -1,0 +1,7 @@
+Django==6.1.4
+psycopg[binary]==3.3.11
+procrastinate[django]==3.12.0
+django-environ==0.14.0
+django-axes==9.1.1
+djangorestframework==3.18.3
+django-tailwind-cli==4.12.0

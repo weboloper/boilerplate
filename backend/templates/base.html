@@ -1,0 +1,17 @@
+{% load static %}<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{{ SITE_NAME }}{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
+    <script defer src="{% static 'vendor/htmx-2.0.11.min.js' %}"></script>
+    <script defer src="{% static 'js/app.js' %}"></script>
+    <script defer src="{% static 'vendor/alpine-3.17.6.min.js' %}"></script>
+  </head>
+  <body class="min-h-screen bg-slate-50 text-slate-700"
+        data-login-url="{% url 'login' %}"
+        hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+    {% block body %}{% endblock %}
+  </body>
+</html>

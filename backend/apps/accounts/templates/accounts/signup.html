@@ -1,0 +1,12 @@
+{% extends "base_auth.html" %}
+{% block title %}Kayıt ol | {{ SITE_NAME }}{% endblock %}
+{% block content %}
+  <h1>Kayıt ol</h1>
+  <p>E-posta adresini yaz, kaydını tamamlaman için link gönderelim.</p>
+  <form method="post" class="space-y-4">
+    {% csrf_token %}
+    {% include "partials/form_fields.html" %}
+    <button class="btn btn-primary w-full">Devam et</button>
+  </form>
+  <p>Hesabın var mı? <a class="link" href="{% url 'login' %}">Giriş yap</a></p>
+{% endblock %}

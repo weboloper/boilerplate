@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{# Giriş yapmamış kişinin gördüğü sayfalar: ortada tek kutu #}
+{% block body %}
+  <main class="mx-auto max-w-md px-4 py-12">
+    <p class="mb-6 text-center text-lg font-semibold text-slate-900">{{ SITE_NAME }}</p>
+    {% include "partials/messages.html" %}
+    <div class="card space-y-4">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+{% endblock %}

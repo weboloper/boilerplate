@@ -1,0 +1,9 @@
+{% autoescape off %}Merhaba,
+
+Bu e-posta adresiyle {{ site_name }} hesabın zaten var. Buradan giriş yapabilirsin:
+
+{{ url }}
+
+Şifreni hatırlamıyorsan giriş sayfasındaki "Şifremi unuttum" linkini kullan.
+Bu isteği sen yapmadıysan bu e-postayı yok sayabilirsin.
+{% endautoescape %}

@@ -1,0 +1,14 @@
+/env/
+.env
+__pycache__/
+*.py[cod]
+/backend/staticfiles/
+/backend/static/css/tailwind.css
+/backend/.django_tailwind_cli/
+/backend/media/
+/backend/db.sqlite3*
+/backups/
+.ruff_cache/
+.idea/
+.vscode/
+/boilerplate.zip

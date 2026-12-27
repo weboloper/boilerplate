@@ -1,0 +1,16 @@
+{% with page=request.resolver_match.view_name app=request.resolver_match.app_name %}
+  <nav aria-label="Ana menü" class="space-y-1">
+    <a class="nav-link" href="{% url 'home' %}" {% if page == "home" %}aria-current="page"{% endif %}>Ana sayfa</a>
+    <a class="nav-link" href="{% url 'notes:list' %}" {% if app == "notes" %}aria-current="page"{% endif %}>Notlar</a>
+  </nav>
+  <div class="mt-6 space-y-1 border-t border-slate-200 pt-4 lg:mt-auto">
+    <p class="truncate px-3 pb-1 text-sm text-slate-500">{{ user.email }}</p>
+    {% if user.is_staff %}<a class="nav-link" href="{% url 'admin:index' %}">Yönetim paneli</a>{% endif %}
+    <a class="nav-link" href="{% url 'profile' %}" {% if page == "profile" %}aria-current="page"{% endif %}>Hesabım</a>
+    <a class="nav-link" href="{% url 'password_change' %}" {% if page == "password_change" %}aria-current="page"{% endif %}>Şifre değiştir</a>
+    <form method="post" action="{% url 'logout' %}">
+      {% csrf_token %}
+      <button class="nav-link">Çıkış yap</button>
+    </form>
+  </div>
+{% endwith %}

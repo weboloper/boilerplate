@@ -1,0 +1,5 @@
+{% extends "base_app.html" %}
+{% block content %}
+  <h1>Hoş geldin{% if user.first_name %} {{ user.first_name }}{% endif %}</h1>
+  <p class="mt-2">Burası giriş yapan kullanıcının ilk gördüğü sayfa. İçeriği <code>templates/home.html</code> dosyasında.</p>
+{% endblock %}

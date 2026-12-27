@@ -1,0 +1,11 @@
+{% extends "base_auth.html" %}
+{% block title %}Kaydını tamamla | {{ SITE_NAME }}{% endblock %}
+{% block content %}
+  <h1>Kaydını tamamla</h1>
+  <p>{{ form.instance.email }}</p>
+  <form method="post" class="space-y-4">
+    {% csrf_token %}
+    {% include "partials/form_fields.html" %}
+    <button class="btn btn-primary w-full">Hesabı aç</button>
+  </form>
+{% endblock %}

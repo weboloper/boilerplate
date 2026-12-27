@@ -1,0 +1,13 @@
+{% extends "base_auth.html" %}
+{% block title %}Giriş | {{ SITE_NAME }}{% endblock %}
+{% block content %}
+  <h1>Giriş yap</h1>
+  <form method="post" class="space-y-4">
+    {% csrf_token %}
+    {% include "partials/form_fields.html" %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn btn-primary w-full">Giriş yap</button>
+  </form>
+  <p><a class="link" href="{% url 'password_reset' %}">Şifremi unuttum</a></p>
+  <p>Hesabın yok mu? <a class="link" href="{% url 'signup' %}">Kayıt ol</a></p>
+{% endblock %}

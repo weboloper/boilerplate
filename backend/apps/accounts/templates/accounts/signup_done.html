@@ -1,0 +1,7 @@
+{% extends "base_auth.html" %}
+{% block title %}E-postanı kontrol et | {{ SITE_NAME }}{% endblock %}
+{% block content %}
+  <h1>E-postanı kontrol et</h1>
+  <p>Kaydını tamamlaman için bir link gönderdik. Gelmezse spam klasörüne de bak.</p>
+  <p><a class="link" href="{% url 'login' %}">Girişe dön</a></p>
+{% endblock %}
