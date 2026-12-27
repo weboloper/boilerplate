@@ -82,8 +82,6 @@ python manage.py collectstatic --noinput
 
 **4.** Uygulamayı panelden yeniden başlat.
 
-> Paketler için `requirements/prod.txt` kullan. `backend/requirements.txt` içinde prod'un istediği `whitenoise` yok, onunla kurarsan site prod ile açılmaz.
-
 ## Kayıt ve şifre e-postaları
 
 SQLite'ta e-postayı site hemen kendisi gönderir, bu bölümü atla. PostgreSQL'de bu e-postaları site değil, ayrı çalışan **worker** gönderir. Shared hosting'de sürekli açık worker genelde çalışmaz. Yerine panelden dakikada bir çalışan bir cron işi dene. Komut bekleyen işleri bitirip kapanır:
