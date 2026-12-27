@@ -36,16 +36,21 @@ class SignupConfirmSerializer(serializers.ModelSerializer):
 
     token = serializers.CharField()
     password = serializers.CharField(trim_whitespace=False)
+    organization_name = serializers.CharField(max_length=100, required=False)
 
     class Meta:
         model = User
-        fields = ["token", "password", "first_name", "last_name"]
+        fields = ["token", "password", "first_name", "last_name", "organization_name"]
 
     def validate(self, attrs):
         attrs["email"] = get_signup_email(attrs.pop("token"))
         if attrs["email"] is None:
             raise serializers.ValidationError({"token": INVALID_LINK})
-        user = User(**{**attrs, "password": ""})
+        user = User(
+            email=attrs["email"],
+            first_name=attrs.get("first_name", ""),
+            last_name=attrs.get("last_name", ""),
+        )
         check_password_rules("password", attrs["password"], user)
         return attrs
 

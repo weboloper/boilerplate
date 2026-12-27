@@ -1,10 +1,12 @@
 from django.conf import settings
 from django.db import models
 
-from apps.core.models import TimeStampedModel
+from apps.audit.decorators import audited
+from apps.tenants.base import TenantModel
 
 
-class Note(TimeStampedModel):
+@audited(deletes_only=True)
+class Note(TenantModel):
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,

@@ -1,0 +1,11 @@
+{% extends "base_auth.html" %}
+{% block title %}Davet | {{ SITE_NAME }}{% endblock %}
+{% block content %}
+  <h1>{{ invitation.organization }} seni davet etti</h1>
+  <p>{{ user.email }} hesabınla katılacaksın. Diğer organizasyonların olduğu gibi kalır.</p>
+  <form method="post">
+    {% csrf_token %}
+    <button class="btn btn-primary w-full">Katıl</button>
+  </form>
+  <p><a class="link" href="{% url 'home' %}">Şimdi değil</a></p>
+{% endblock %}

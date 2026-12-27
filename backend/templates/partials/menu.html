@@ -1,7 +1,24 @@
 {% with page=request.resolver_match.view_name app=request.resolver_match.app_name %}
+  {% if MULTI_TENANT and request.membership %}
+    <div class="relative mb-4" x-data="{ show: false }" @click.outside="show = false" @keydown.escape="show = false">
+      <button type="button" class="btn w-full justify-between! gap-2" aria-controls="organizations" :aria-expanded="show" @click="show = !show">
+        <span class="truncate">{{ request.membership.organization }}</span><span aria-hidden="true">▾</span>
+      </button>
+      <div id="organizations" x-show="show" x-cloak class="absolute inset-x-0 z-10 mt-1 max-h-80 overflow-y-auto rounded-md border border-slate-200 bg-white p-1">
+        {% for organization in user.organizations.all %}
+          <form method="post" action="{% url 'tenants:switch' organization.pk %}">
+            {% csrf_token %}
+            <button class="nav-link truncate" {% if organization == request.membership.organization %}aria-current="page"{% endif %}>{{ organization }}</button>
+          </form>
+        {% endfor %}
+        <a class="nav-link border-t border-slate-200" href="{% url 'tenants:create' %}">Yeni organizasyon</a>
+      </div>
+    </div>
+  {% endif %}
   <nav aria-label="Ana menü" class="space-y-1">
     <a class="nav-link" href="{% url 'home' %}" {% if page == "home" %}aria-current="page"{% endif %}>Ana sayfa</a>
     <a class="nav-link" href="{% url 'notes:list' %}" {% if app == "notes" %}aria-current="page"{% endif %}>Notlar</a>
+    {% if MULTI_TENANT and request.membership %}<a class="nav-link" href="{% url 'tenants:members' %}" {% if page == "tenants:members" %}aria-current="page"{% endif %}>Üyeler</a>{% endif %}
   </nav>
   <div class="mt-6 space-y-1 border-t border-slate-200 pt-4 lg:mt-auto">
     <p class="truncate px-3 pb-1 text-sm text-slate-500">{{ user.email }}</p>

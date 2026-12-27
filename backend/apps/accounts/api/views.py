@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .. import services
+from ..email_limit import TOO_MANY_REQUESTS
 from .serializers import (
     LoginSerializer,
     PasswordChangeSerializer,
@@ -24,7 +25,7 @@ def login_response(user, status_code=status.HTTP_200_OK):
 
 def too_many_requests():
     return Response(
-        {"detail": services.TOO_MANY_REQUESTS},
+        {"detail": TOO_MANY_REQUESTS},
         status=status.HTTP_429_TOO_MANY_REQUESTS,
     )
 

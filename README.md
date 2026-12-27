@@ -1,6 +1,6 @@
 # Boilerplate
 
-Yeni projeler için sade Django temeli: e-posta ile giriş, Django admin ve Procrastinate ile arka plan işleri. SaaS'ta PostgreSQL, küçük işlerde SQLite ile çalışır.
+Yeni projeler için sade Django temeli: e-posta ile giriş, organizasyonlar (multi-tenant), denetim kaydı, Django admin ve Procrastinate ile arka plan işleri. SaaS'ta PostgreSQL, küçük işlerde SQLite ile çalışır.
 
 ## İlk kurulum
 
@@ -76,12 +76,114 @@ PostgreSQL'de Procrastinate'i seçtik, çünkü tekrar deneme, ileri tarihli ve 
 - **Bakma aralığı:** Yeni iş hemen başlar. Tekrar denenecek ve ileri tarihli işler ise worker'ın kuyruğa bir sonraki bakışında başlar. Aralık `.env` içinde `WORKER_POLL_INTERVAL`, varsayılan 5 saniye. 300 yaparsan bu işler 5 dakikaya kadar gecikebilir.
 - **Sorgu başına ücretli veritabanı** (Prisma Postgres gibi): `WORKER_POLL_INTERVAL=300` boştaki sorguları çok azaltır, sıfırlamaz. Worker bağlantıyı canlı tutmak için 30 saniyede bir küçük bir sorgu daha atar, bunun ayarı yok.
 
+## Organizasyonlar (multi-tenant)
+
+Her müşteri bir **organizasyon**. Hepsi aynı veritabanındadır, her kayıt hangi organizasyona ait olduğunu bilir. Bir kişi birden fazla organizasyonda olabilir, menüden seçer, son seçimi hatırlanır.
+
+`.env` içinde:
+
+- `MULTI_TENANT=True` (varsayılan): kayıt olan kendi organizasyonunu açar, üye davet eder. Ayarı canlıda unutursan müşteriler birbirinin verisini görmesin diye varsayılan budur.
+- `MULTI_TENANT=False`: tek organizasyon kendiliğinden açılır, **kayıt olan herkes ona katılır**, organizasyon ekranları görünmez. Kod aynı kalır.
+
+Seçimi ilk `migrate`'ten önce yap. `False` ile başlayıp sonra `True` yapabilirsin. Tersi yalnızca tek organizasyon varken olur, yoksa site hata verip durur, yönetim paneli açık kalır.
+
+| Rol | Ne yapar |
+| --- | --- |
+| Sahip | Herkesi yönetir, her rolü verebilir. En az bir sahip kalır |
+| Yönetici | Yalnızca üye davet eder ve çıkarır |
+| Üye | Üye listesini görür |
+
+### Organizasyona ait tablo
+
+`TenantModel`'den türet, gerisi hazır gelir:
+
+```python
+from apps.tenants.base import TenantModel
+
+
+class Customer(TenantModel):
+    name = models.CharField(max_length=200)
+```
+
+- `Customer.objects` yalnızca geçerli organizasyonu görür. Yeni kayda organizasyonu kendisi yazar.
+- Organizasyon belli değilse sorgu her şeyi döndürmez, `TenantRequired` hatası verir.
+- **Sayfa:** `@login_required` yerine `@tenant_required`. Kişinin rolü `request.membership.role` içindedir.
+- **API:** `APIView` yerine `TenantAPIView`.
+- **Yönetim paneli:** `ModelAdmin` yerine `TenantAdmin`, bütün organizasyonları gösterir.
+- **Komut ya da shell:** `with TenantContext.use(organization):` içinde çalış.
+- **Aynı ad iki kez olmasın:** `UniqueConstraint(fields=["organization", "name"], name="...")`
+
+**Kendiliğinden süzülmeyenler:** `all_objects`, `raw()` ile yazılan SQL ve başka tablodan geçen sorgular (`User.objects.filter(notes__title=...)` gibi). Formdan gelen id'yi doğrudan `branch_id=...` diye kaydetme, önce `Branch.objects.get(pk=...)` ile al. Yedek için `dumpdata` kullanırsan `--all` ekle.
+
+### Organizasyona ait arka plan işi
+
+Worker hangi sayfadan çağrıldığını bilmez, organizasyonu iş kendisi taşır:
+
+```python
+from apps.core.jobs import app
+from apps.tenants.jobs import tenant_task
+
+
+@app.task(retry=3)
+@tenant_task
+def send_report(note_id):
+    ...
+
+
+send_report.defer(organization_id=request.membership.organization_id, note_id=5)
+```
+
+Zamanlanmış iş her organizasyon için çalışacaksa `Organization.objects.all()` üzerinde dönüp her biri için `defer` çağır.
+
+"Hangi organizasyon?" sorusunun cevabı tek yerdedir: `apps/tenants/resolver.py`. Alt alan adı (`berber.site.com`) istersen ağırlıkla orası değişir. İki sekmede iki ayrı organizasyon açılamaz, son seçilen geçerlidir.
+
+## Denetim kaydı (audit)
+
+"Bunu kim değiştirdi, kim sildi?" sorusunun cevabı yönetim panelindeki **Denetim** bölümündedir. Yalnızca okunur, panelden kimse ekleyemez, değiştiremez, silemez.
+
+Her kayıtta kişi, zaman, organizasyon, işlem, kayıt ve değişen alanların eski ve yeni değeri vardır. Adlar o günkü haliyle yazılır, kişi ya da organizasyon silinse de geçmiş okunur. Bu yüzden silinen kişinin e-postası da burada kalır.
+
+| Tablo | Ne tutulur |
+| --- | --- |
+| Organizasyon, üyelik (rol), davet | Ekleme, değiştirme, silme |
+| Kullanıcı, not | Yalnızca silme |
+
+### Yeni modülde kullanma
+
+Modelin üstüne `@audited` yaz, `migrate` gerekmez:
+
+```python
+from apps.audit.decorators import audited
+
+
+@audited(hide=["iban"])
+class Customer(TenantModel):
+    ...
+```
+
+- `@audited`: ekleme, değiştirme ve silme. `@audited(deletes_only=True)`: yalnızca silme.
+- **Gizli değerler:** Adında `password`, `secret`, `token`, `hash`, `api_key`, `sifre` ya da `parola` geçen alanın değeri yazılmaz, "(gizli)" görünür. Diğer gizli alanları `hide` ile sen söyle. Modelin `__str__` metni de kayda girer, içine gizli değer koyma.
+- **Kişi:** Sayfa, API ve yönetim panelinde giriş yapan kişidir. Komut, shell ve arka plan işinde "Sistem" yazılır. İşi bir kişi adına yapıyorsan id'sini işe ver ve kodu `with acting_as(user):` içine al (`apps.audit.context`).
+
+### Kaydedilmeyenler
+
+Kayıt, Django'nun `save()` ve `delete()` çağrılarında yazılır. Şunlar **yakalanmaz**:
+
+- `QuerySet.update()`, `bulk_create()`, `bulk_update()`, `raw()` ve elle yazılan SQL. Önemli değişiklikte kayıtları tek tek `save()` et. `QuerySet.delete()` ve silinenle birlikte giden bağlı kayıtlar yakalanır.
+- `ManyToManyField` ekleme ve çıkarmaları (kullanıcının grupları ve izinleri gibi).
+- Bağlı kayıt silinince `SET_NULL` ile boşalan alanlar.
+- `loaddata` ve migration içindeki değişiklikler.
+
+Ekleme ve değiştirmede kayıt, `save()` bittikten hemen sonra yazılır. İkisi ya birlikte olsun ya hiç olmasın istiyorsan `transaction.atomic()` içinde çalış.
+
+Hazır paket (django-auditlog) yerine küçük kendi kodumuzu seçtik: paket Django 6.1'i destekliyor ama organizasyonu bilmiyor, onu yine biz ekleyecektik.
+
 ## Klasörler
 
 | Yer | İçinde ne var |
 | --- | --- |
 | `backend/config` | Ayarlar (`base` ortak, `dev` bilgisayarın, `prod` canlı) ve adresler |
-| `backend/apps` | Modüller. `core` ortak kodlar, `accounts` kullanıcı, giriş ve şifre, `notes` örnek modül |
+| `backend/apps` | Modüller. `core` ortak kodlar, `accounts` kullanıcı, giriş ve şifre, `tenants` organizasyon, üyelik ve davet, `audit` denetim kaydı, `notes` örnek modül |
 | `backend/templates` | Ortak HTML: sayfa düzenleri, menü, form ve sayfalama parçaları |
 | `backend/styles` | `app.css`: marka rengi, düğme, kutu ve form görünümü |
 | `backend/static` | JS dosyaları (HTMX ve Alpine `vendor` içinde) ve üretilen CSS |
@@ -123,12 +225,12 @@ python manage.py startapp urunler apps/urunler
 
 ## API
 
-Mobil uygulama gibi istemciler için, şimdilik yalnızca hesap işlemleri. Kodu `apps/accounts/api` içinde, adresler `/api/v1/accounts/` ile başlar:
+Mobil uygulama gibi istemciler için, şimdilik hesap işlemleri ve organizasyon listesi. Hesap kodu `apps/accounts/api` içinde, adresler `/api/v1/accounts/` ile başlar:
 
 | Adres | İş |
 | --- | --- |
 | `POST signup/` | `email` alır, kayıt linki yollar |
-| `POST signup/confirm/` | `token` (linkin son parçası), `password`, isteğe bağlı `first_name` ve `last_name` alır, hesabı açar, `token` döndürür |
+| `POST signup/confirm/` | `token` (linkin son parçası), `password`, isteğe bağlı `first_name`, `last_name` ve `organization_name` alır, hesabı açar, `token` döndürür |
 | `POST login/` | `email`, `password` alır, `token` döndürür |
 | `POST logout/` | Bu cihazın oturumunu kapatır |
 | `GET me/` | Giriş yapan kullanıcı |
@@ -138,6 +240,8 @@ Mobil uygulama gibi istemciler için, şimdilik yalnızca hesap işlemleri. Kodu
 | `POST password-reset/confirm/` | `uid`, `token` (linkin son iki parçası), `new_password` alır |
 
 Giriş isteyen adreslere `Authorization: Bearer <token>` başlığı eklenir. Token 90 gün geçerlidir, şifre değişince hepsi geçersiz olur.
+
+`GET /api/v1/organizations/` kişinin organizasyonlarını (`id`, `name`, `role`) döndürür. `TenantAPIView` adreslerine seçilen organizasyon `X-Organization: <id>` başlığıyla gönderilir. Kişinin tek organizasyonu varsa başlık gerekmez, üye olmadığı organizasyonda 403 döner.
 
 ## Komutlar
 
@@ -161,6 +265,8 @@ Bilgisayarında açtığın iki komut canlıda iki ayrı servistir, ikisi de ayn
 | --- | --- | --- |
 | **web** (site) | `python manage.py tailwind runserver`, sen açarsın | Kendiliğinden açılır, önce `migrate` çalışır. CSS imaj derlenirken üretilir |
 | **worker** (e-posta ve arka plan işleri) | `python manage.py procrastinate worker`, sen açarsın | Bir kez tanımlarsın, sonra kendiliğinden açılır: `/entrypoint.sh worker` |
+
+Hangisinin önce açıldığı önemli değildir: worker, web'deki `migrate` bitene kadar bekler ve bunu loga yazar.
 
 Worker'ı tanımlamazsan site normal görünür ama kayıt ve şifre e-postaları gitmez. Hata veren işler admin'deki Procrastinate bölümünde kalır, başarıyla bitenler silinir.
 

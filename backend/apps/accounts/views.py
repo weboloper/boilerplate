@@ -8,6 +8,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 
 from . import services
+from .email_limit import TOO_MANY_REQUESTS
 from .forms import ProfileForm, SignupConfirmForm, SignupForm
 
 
@@ -16,7 +17,7 @@ def signup(request):
     if request.method == "POST" and form.is_valid():
         if services.request_signup(request, form.cleaned_data["email"]):
             return redirect("signup_done")
-        form.add_error(None, services.TOO_MANY_REQUESTS)
+        form.add_error(None, TOO_MANY_REQUESTS)
     return render(request, "accounts/signup.html", {"form": form})
 
 
@@ -32,12 +33,7 @@ def signup_confirm(request, token):
 
     form = SignupConfirmForm(request.POST or None, email=email)
     if request.method == "POST" and form.is_valid():
-        user = services.create_account(
-            email,
-            form.cleaned_data["password1"],
-            first_name=form.cleaned_data["first_name"],
-            last_name=form.cleaned_data["last_name"],
-        )
+        user = services.create_account(**form.get_account_fields())
         if user is None:  # link ikinci kez kullanıldı
             return render(request, "accounts/signup_invalid.html")
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
@@ -67,7 +63,7 @@ class PasswordResetView(auth_views.PasswordResetView):
     def form_valid(self, form):
         email = form.cleaned_data["email"]
         if not services.request_password_reset(self.request, email):
-            form.add_error(None, services.TOO_MANY_REQUESTS)
+            form.add_error(None, TOO_MANY_REQUESTS)
             return self.form_invalid(form)
         return HttpResponseRedirect(self.get_success_url())
 

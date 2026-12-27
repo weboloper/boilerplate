@@ -1,0 +1,73 @@
+{% extends "base_app.html" %}
+{% block title %}Üyeler | {{ SITE_NAME }}{% endblock %}
+{% block content %}
+  <h1>Üyeler</h1>
+  <p class="mt-2">{{ request.membership.organization }}</p>
+
+  <ul class="mt-6 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
+    {% for member in members %}
+      <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <div class="min-w-0">
+          <p class="truncate font-medium text-slate-900">{{ member.user.get_full_name|default:member.user.email }}{% if member == request.membership %} (sen){% endif %}</p>
+          {% if member.user.get_full_name %}<p class="truncate text-sm text-slate-500">{{ member.user.email }}</p>{% endif %}
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          {% if member.is_manageable and form.fields.role.choices|length > 1 %}
+            <form method="post" action="{% url 'tenants:role' member.pk %}" class="flex items-center gap-2">
+              {% csrf_token %}
+              <select name="role" class="w-auto!" aria-label="{{ member.user.email }} rolü">
+                {% for value, label in form.fields.role.choices %}
+                  <option value="{{ value }}" {% if value == member.role %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              <button class="btn">Değiştir</button>
+            </form>
+          {% else %}
+            <span class="text-sm">{{ member.get_role_display }}</span>
+          {% endif %}
+          {% if member == request.membership %}
+            <form method="post" action="{% url 'tenants:remove' member.pk %}"
+                  x-data @submit="confirm('Bu organizasyondan ayrılmak istiyor musun?') || $event.preventDefault()">
+              {% csrf_token %}
+              <button class="btn btn-danger">Ayrıl</button>
+            </form>
+          {% elif member.is_manageable %}
+            <form method="post" action="{% url 'tenants:remove' member.pk %}"
+                  x-data @submit="confirm('Bu üye çıkarılsın mı?') || $event.preventDefault()">
+              {% csrf_token %}
+              <button class="btn btn-danger">Çıkar</button>
+            </form>
+          {% endif %}
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+
+  {% if form %}
+    <h2 class="mt-8 text-lg font-semibold text-slate-900">Davet et</h2>
+    <form method="post" class="card mt-4 max-w-md space-y-4">
+      {% csrf_token %}
+      {% include "partials/form_fields.html" %}
+      <button class="btn btn-primary">Davet gönder</button>
+    </form>
+
+    {% if invitations %}
+      <h2 class="mt-8 text-lg font-semibold text-slate-900">Bekleyen davetler</h2>
+      <p class="mt-1 text-sm">Aynı adresi yeniden davet edersen link yeniden gönderilir.</p>
+      <ul class="mt-4 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
+        {% for invitation in invitations %}
+          <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <div class="min-w-0">
+              <p class="truncate font-medium text-slate-900">{{ invitation.email }}</p>
+              <p class="text-sm text-slate-500">{{ invitation.get_role_display }}, {{ invitation.sent_at|date:"j F Y" }}{% if invitation.is_expired %}, süresi doldu{% endif %}</p>
+            </div>
+            <form method="post" action="{% url 'tenants:invitation_cancel' invitation.pk %}">
+              {% csrf_token %}
+              <button class="btn btn-danger">İptal et</button>
+            </form>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  {% endif %}
+{% endblock %}

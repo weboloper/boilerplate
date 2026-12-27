@@ -1,0 +1,9 @@
+{% autoescape off %}Merhaba,
+
+{{ organization }} seni {{ site_name }} üzerindeki ekibine davet etti. Katılmak için bu linki aç:
+
+{{ url }}
+
+Link {{ days }} gün geçerlidir.
+Bu daveti beklemiyorsan bu e-postayı yok sayabilirsin.
+{% endautoescape %}

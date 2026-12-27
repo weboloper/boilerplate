@@ -29,6 +29,8 @@ INSTALLED_APPS = [
     # Kendi modüllerimiz
     "apps.core",
     "apps.accounts",
+    "apps.tenants",
+    "apps.audit",
     "apps.notes",  # örnek modül, silmek için README'ye bak
 ]
 
@@ -40,6 +42,8 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "apps.audit.middleware.AuditMiddleware",  # Tenant'tan önce, o da kayıt açabilir
+    "apps.tenants.middleware.TenantMiddleware",  # girişten (Authentication) sonra
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "axes.middleware.AxesMiddleware",  # en altta kalmalı
 ]
@@ -64,6 +68,11 @@ TEMPLATES = [
 ]
 
 DATABASES = {"default": env.db("DATABASE_URL")}
+
+# True: her kayıt olan kendi organizasyonunu açar, veriler birbirinden ayrıdır.
+# False: herkes otomatik açılan tek organizasyondadır, organizasyon ekranları görünmez.
+# Varsayılan True: ayar canlıda unutulursa müşteriler aynı organizasyona düşmesin.
+MULTI_TENANT = env.bool("MULTI_TENANT", default=True)
 
 # Kullanıcı ve giriş
 AUTH_USER_MODEL = "accounts.User"

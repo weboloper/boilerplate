@@ -9,6 +9,9 @@ import logging
 
 from django.conf import settings
 
+from apps.audit.context import acting_as
+from apps.tenants.context import TenantContext
+
 logger = logging.getLogger(__name__)
 
 
@@ -24,7 +27,11 @@ class ImmediateTask:
         """İşi hemen çalıştırır. Hata loga yazılır, çağıran sayfa çökmez."""
         try:
             # Kuyruktaki gibi yalnızca JSON'a çevrilebilen değerler kabul edilir
-            self.func(**json.loads(json.dumps(kwargs)))
+            job = json.loads(json.dumps(kwargs))
+            # Worker sayfanın kişisini ve organizasyonunu bilmez, burada da bilmesin: iş
+            # onları kendisi almalı (tenant_task, acting_as), yoksa yalnızca SQLite'ta çalışırdı
+            with TenantContext.use(None), acting_as(None):
+                self.func(**job)
         except Exception:
             logger.exception("%s hata verdi", self.name)
 

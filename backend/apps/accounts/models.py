@@ -3,9 +3,12 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
+from apps.audit.decorators import audited
+
 from .managers import UserManager
 
 
+@audited(deletes_only=True)
 class User(AbstractUser):
     username = None
     email = models.EmailField(_("email address"), unique=True)

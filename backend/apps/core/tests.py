@@ -13,6 +13,20 @@ from .tasks import send_email
 EMAIL = {"to": "a@ornek.com", "subject": "Merhaba", "body": "Deneme"}
 
 
+def run_worker():
+    """Kuyrukta bekleyen işleri çalıştırıp kapanan worker."""
+
+    async def run():
+        with app.replace_connector(app.connector.get_worker_connector()):
+            async with app.open_async():
+                await app.run_worker_async(
+                    wait=False, install_signal_handlers=False, listen_notify=False
+                )
+
+    # psycopg, Windows'un varsayılan asyncio döngüsüyle çalışmaz
+    asyncio.run(run(), loop_factory=asyncio.SelectorEventLoop)
+
+
 class HealthCheckTests(TestCase):
     @override_settings(ALLOWED_HOSTS=["ornek.com"], SECURE_SSL_REDIRECT=True)
     def test_works_with_any_host_and_without_https(self):
@@ -60,17 +74,6 @@ class PageWithoutWorkerTests(TestCase):
 
 @skipUnless(settings.USE_DB_TASKS, "USE_DB_TASKS kapalı")
 class WorkerTests(TransactionTestCase):
-    def run_worker(self):
-        async def run():
-            with app.replace_connector(app.connector.get_worker_connector()):
-                async with app.open_async():
-                    await app.run_worker_async(
-                        wait=False, install_signal_handlers=False, listen_notify=False
-                    )
-
-        # psycopg, Windows'un varsayılan asyncio döngüsüyle çalışmaz
-        asyncio.run(run(), loop_factory=asyncio.SelectorEventLoop)
-
     def get_job(self, job_id):
         Job = apps.get_model("procrastinate", "ProcrastinateJob")
         return Job.objects.filter(pk=job_id).first()
@@ -78,7 +81,7 @@ class WorkerTests(TransactionTestCase):
     def test_worker_runs_job_and_deletes_it(self):
         job_id = send_email.defer(**EMAIL)
         self.assertEqual(len(mail.outbox), 0)
-        self.run_worker()
+        run_worker()
         self.assertEqual(mail.outbox[0].to, ["a@ornek.com"])
         self.assertIsNone(self.get_job(job_id))
 
@@ -86,6 +89,6 @@ class WorkerTests(TransactionTestCase):
     def test_failed_job_is_retried_then_kept(self, send_mail):
         job_id = send_email.defer(**EMAIL)
         for _ in range(4):
-            self.run_worker()
+            run_worker()
         self.assertEqual(send_mail.call_count, 4)
         self.assertEqual(self.get_job(job_id).status, "failed")

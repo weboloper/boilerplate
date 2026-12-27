@@ -2,6 +2,7 @@
 {% block title %}Kaydını tamamla | {{ SITE_NAME }}{% endblock %}
 {% block content %}
   <h1>Kaydını tamamla</h1>
+  {% if invitation %}<p>{{ invitation.organization }} seni davet etti.</p>{% endif %}
   <p>{{ form.instance.email }}</p>
   <form method="post" class="space-y-4">
     {% csrf_token %}

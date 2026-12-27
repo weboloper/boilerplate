@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from .lockout import get_proxied_ip
 from .models import EmailRequest
+from .services import create_account
 from .tasks import send_password_reset_email, send_signup_email
 
 User = get_user_model()
@@ -30,7 +31,7 @@ class UserModelTests(TestCase):
 
 class LoginTests(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user("Ali@Ornek.com", PASSWORD)
+        self.user = create_account("Ali@Ornek.com", PASSWORD)
 
     def login(self, email, password=PASSWORD):
         return self.client.post(
@@ -59,7 +60,7 @@ class LogoutTests(TestCase):
 
 class ProfileTests(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user("ali@ornek.com", PASSWORD)
+        self.user = create_account("ali@ornek.com", PASSWORD)
 
     def test_requires_login(self):
         url = reverse("profile")
@@ -82,7 +83,7 @@ class PasswordChangeTests(TestCase):
     new_password = "yeni-gizli-parola-43"
 
     def setUp(self):
-        self.user = User.objects.create_user("ali@ornek.com", PASSWORD)
+        self.user = create_account("ali@ornek.com", PASSWORD)
 
     def change(self, old_password):
         return self.client.post(
@@ -116,7 +117,7 @@ class PasswordChangeTests(TestCase):
 
 class LockoutTests(TestCase):
     def setUp(self):
-        User.objects.create_user("ali@ornek.com", PASSWORD)
+        create_account("ali@ornek.com", PASSWORD)
 
     def login(self, password, email="ali@ornek.com", ip="10.0.0.1", url="login"):
         return self.client.post(
@@ -163,7 +164,7 @@ class PasswordResetTests(TestCase):
     new_password = "yeni-gizli-parola-43"
 
     def setUp(self):
-        self.user = User.objects.create_user("ali@ornek.com", PASSWORD)
+        self.user = create_account("ali@ornek.com", PASSWORD)
 
     def get_link(self):
         send_password_reset_email(
@@ -217,7 +218,12 @@ class SignupTests(TestCase):
         return re.search(r"http://testserver(\S+)", mail.outbox[-1].body)[1]
 
     def confirm(self, link, password=PASSWORD):
-        data = {"first_name": "Ayşe", "password1": password, "password2": password}
+        data = {
+            "first_name": "Ayşe",
+            "organization_name": "Ayşe Kuaför",
+            "password1": password,
+            "password2": password,
+        }
         return self.client.post(link, data)
 
     def test_no_account_until_link_is_used(self):

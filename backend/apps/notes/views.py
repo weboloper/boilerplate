@@ -1,16 +1,20 @@
-"""Örnek modül: arama, sayfalama ve form. Herkes yalnızca kendi notlarını görür."""
+"""Örnek modül: arama, sayfalama ve form. Herkes yalnızca kendi notlarını görür.
+
+Organizasyona göre süzmeyi Note.objects kendisi yapar, owner süzgeci onun üstünedir.
+"""
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
+
+from apps.tenants.decorators import tenant_required
 
 from .forms import NoteForm
 from .models import Note
 
 
-@login_required
+@tenant_required
 def note_list(request):
     query = request.GET.get("q", "").strip()
     notes = Note.objects.filter(owner=request.user)
@@ -20,7 +24,7 @@ def note_list(request):
     return render(request, "notes/list.html", {"page_obj": page_obj, "query": query})
 
 
-@login_required
+@tenant_required
 def note_create(request):
     form = NoteForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
@@ -31,7 +35,7 @@ def note_create(request):
     return render(request, "notes/form.html", {"form": form})
 
 
-@login_required
+@tenant_required
 def note_edit(request, pk):
     note = get_object_or_404(Note, pk=pk, owner=request.user)
     form = NoteForm(request.POST or None, instance=note)
@@ -42,7 +46,7 @@ def note_edit(request, pk):
     return render(request, "notes/form.html", {"form": form})
 
 
-@login_required
+@tenant_required
 @require_POST
 def note_delete(request, pk):
     get_object_or_404(Note, pk=pk, owner=request.user).delete()

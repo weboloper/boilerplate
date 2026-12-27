@@ -1,0 +1,7 @@
+{% extends "base_auth.html" %}
+{% block title %}Davet geçersiz | {{ SITE_NAME }}{% endblock %}
+{% block content %}
+  <h1>Davet geçersiz</h1>
+  <p>Davetin süresi dolmuş, iptal edilmiş ya da daha önce kullanılmış. Seni davet eden kişiden yeni davet iste.</p>
+  <p><a class="link" href="{% url 'home' %}">Siteye git</a></p>
+{% endblock %}

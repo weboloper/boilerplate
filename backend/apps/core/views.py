@@ -1,7 +1,8 @@
-from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 
+from apps.tenants.decorators import tenant_required
 
-@login_required
+
+@tenant_required
 def home(request):
     return render(request, "home.html")

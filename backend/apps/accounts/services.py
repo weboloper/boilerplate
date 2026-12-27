@@ -4,8 +4,8 @@ import hashlib
 import secrets
 from datetime import timedelta
 
-from axes.helpers import get_client_ip_address
 from axes.utils import reset as reset_lockout
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.core import signing
@@ -14,17 +14,15 @@ from django.utils import timezone
 from django.utils.crypto import constant_time_compare
 from django.utils.http import urlsafe_base64_decode
 
-from .models import ApiToken, EmailRequest
+from apps.audit.context import acting_as
+from apps.tenants.services import accept_invitation, create_organization
+
+from .email_limit import allow_email_request
+from .models import ApiToken
 from .tasks import SIGNUP_SALT, send_password_reset_email, send_signup_email
 
 API_TOKEN_LIFETIME = timedelta(days=90)
 SIGNUP_LINK_LIFETIME = timedelta(days=1)
-
-# Bir saat içinde gönderilebilecek kayıt ve sıfırlama e-postaları
-EMAIL_REQUEST_WINDOW = timedelta(hours=1)
-MAX_REQUESTS_PER_EMAIL = 5
-MAX_REQUESTS_PER_IP = 20
-TOO_MANY_REQUESTS = "Çok fazla istek gönderildi. Bir saat sonra yeniden dene."
 
 
 def request_signup(request, email):
@@ -40,14 +38,24 @@ def get_signup_email(token):
         return None
 
 
-def create_account(email, password=None, **fields):
+def create_account(
+    email, password=None, organization_name="", invitation=None, **fields
+):
     """E-postası doğrulanmış kişiye hesap açar, hesap zaten varsa None döndürür.
 
+    Davetle gelen o organizasyona katılır, diğerlerine yeni organizasyon açılır.
     Google ile giriş gibi yollar da bunu kullanır, onlarda şifre verilmez.
     """
     try:
         with transaction.atomic():
-            return get_user_model().objects.create_user(email, password, **fields)
+            user = get_user_model().objects.create_user(email, password, **fields)
+            with acting_as(user):  # henüz giriş yapmadı ama işlemi yapan odur
+                if invitation:
+                    if not accept_invitation(invitation, user):
+                        raise IntegrityError("Davet artık geçerli değil.")
+                elif settings.MULTI_TENANT:
+                    create_organization(user, organization_name)
+            return user
     except IntegrityError:
         return None
 
@@ -60,16 +68,8 @@ def request_password_reset(request, email):
 def _defer_email(task, request, email):
     # Hesap olsa da olmasa da aynı iş çağrılır, cevap kayıtlı e-postaları belli etmez
     email = get_user_model().objects.normalize_email(email)
-    ip_address = get_client_ip_address(request)
-    window_start = timezone.now() - EMAIL_REQUEST_WINDOW
-    EmailRequest.objects.filter(created_at__lt=window_start).delete()
-    if (
-        EmailRequest.objects.filter(email=email).count() >= MAX_REQUESTS_PER_EMAIL
-        or EmailRequest.objects.filter(ip_address=ip_address).count()
-        >= MAX_REQUESTS_PER_IP
-    ):
+    if not allow_email_request(request, email):
         return False
-    EmailRequest.objects.create(email=email, ip_address=ip_address)
     task.defer(email=email, domain=request.get_host(), use_https=request.is_secure())
     return True
 

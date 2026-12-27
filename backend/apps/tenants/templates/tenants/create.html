@@ -1,0 +1,14 @@
+{% extends "base_app.html" %}
+{% block title %}Yeni organizasyon | {{ SITE_NAME }}{% endblock %}
+{% block content %}
+  <h1>Yeni organizasyon</h1>
+  <p class="mt-2">{% if request.membership %}Verileri diğer organizasyonlarından ayrı durur.{% else %}Devam etmek için bir organizasyon aç ya da ekibinden davet iste.{% endif %}</p>
+  <form method="post" class="card mt-6 max-w-md space-y-4">
+    {% csrf_token %}
+    {% include "partials/form_fields.html" %}
+    <div class="flex gap-2">
+      <button class="btn btn-primary">Oluştur</button>
+      {% if request.membership %}<a class="btn" href="{% url 'home' %}">Vazgeç</a>{% endif %}
+    </div>
+  </form>
+{% endblock %}
